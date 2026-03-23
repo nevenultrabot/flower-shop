@@ -1,0 +1,2325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bloom & Petal — Artisan Flower Delivery</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =====================================================
+       CSS CUSTOM PROPERTIES — Design Tokens
+    ===================================================== */
+    :root {
+      --forest:   #1c2b20;   /* Deep botanical green   */
+      --cream:    #f4ede2;   /* Warm parchment cream   */
+      --rose:     #c8796e;   /* Dusty terracotta rose  */
+      --gold:     #c9a84c;   /* Warm antique gold      */
+
+      --forest-mid: #2e4533;
+      --cream-dark: #e8ddd0;
+      --rose-light: #dea89f;
+      --text-body:  #3d3028;
+
+      --nav-h: 76px;
+      --radius: 2px;
+      --transition: 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* =====================================================
+       RESET & BASE
+    ===================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; cursor: none; scroll-padding-top: calc(var(--nav-h) + 20px); }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 16px;
+      color: var(--text-body);
+      background: var(--cream);
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: 'Instrument Serif', serif;
+      font-weight: 400;
+      line-height: 1.15;
+    }
+
+    img { display: block; max-width: 100%; }
+    a { text-decoration: none; color: inherit; }
+    ul { list-style: none; }
+
+    /* =====================================================
+       CUSTOM CURSOR
+    ===================================================== */
+    #cursor {
+      position: fixed;
+      top: 0; left: 0;
+      width: 14px; height: 14px;
+      background: var(--rose);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: width 0.2s, height 0.2s, background 0.2s;
+      mix-blend-mode: multiply;
+    }
+
+    #cursor-ring {
+      position: fixed;
+      top: 0; left: 0;
+      width: 44px; height: 44px;
+      border: 1.5px solid var(--rose);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: transform 0.12s ease, width 0.25s, height 0.25s, border-color 0.2s;
+      opacity: 0.55;
+    }
+
+    /* Cursor hover states applied via JS class */
+    body.cursor-hover #cursor { width: 22px; height: 22px; background: var(--gold); }
+    body.cursor-hover #cursor-ring { width: 60px; height: 60px; border-color: var(--gold); opacity: 0.7; }
+
+    /* Petal decoration on cursor */
+    #cursor::after {
+      content: '✿';
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 8px;
+      color: var(--cream);
+      line-height: 1;
+    }
+
+    /* =====================================================
+       CART BADGE (header)
+    ===================================================== */
+    .cart-toggle {
+      position: relative;
+      background: none;
+      border: none;
+      cursor: none;
+      font-size: 1.35rem;
+      color: var(--forest);
+      padding: 4px;
+      transition: transform 0.2s ease;
+    }
+    .cart-toggle:hover { transform: scale(1.12); }
+
+    .cart-badge {
+      position: absolute;
+      top: -4px; right: -8px;
+      width: 20px; height: 20px;
+      background: var(--rose);
+      color: var(--cream);
+      border-radius: 50%;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.65rem;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      transform: scale(0);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .cart-badge.show { transform: scale(1); }
+
+    /* =====================================================
+       CART DRAWER
+    ===================================================== */
+    .cart-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 43, 32, 0.35);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    .cart-overlay.open { opacity: 1; visibility: visible; }
+
+    .cart-drawer {
+      position: fixed;
+      top: 0; right: 0;
+      width: min(420px, 90vw);
+      height: 100vh;
+      background: var(--cream);
+      z-index: 201;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: -8px 0 40px rgba(28,43,32,0.15);
+    }
+    .cart-drawer.open { transform: translateX(0); }
+
+    .cart-drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 28px;
+      border-bottom: 1px solid rgba(28,43,32,0.1);
+    }
+
+    .cart-drawer-header h3 {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.5rem;
+      color: var(--forest);
+    }
+
+    .cart-close {
+      background: none;
+      border: 1px solid rgba(28,43,32,0.15);
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      color: var(--forest);
+      cursor: none;
+      display: grid;
+      place-items: center;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .cart-close:hover { background: rgba(28,43,32,0.06); border-color: rgba(28,43,32,0.25); }
+
+    .cart-items {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 28px;
+    }
+
+    .cart-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 12px;
+      color: #7a6e64;
+    }
+    .cart-empty-icon { font-size: 3rem; opacity: 0.4; }
+    .cart-empty p { font-size: 0.9rem; font-weight: 300; }
+
+    .cart-item {
+      display: flex;
+      gap: 16px;
+      padding: 18px 0;
+      border-bottom: 1px solid rgba(28,43,32,0.08);
+      animation: cartItemIn 0.35s ease;
+    }
+
+    @keyframes cartItemIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .cart-item-color {
+      width: 56px; height: 56px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .cart-item-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .cart-item-name {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.05rem;
+      color: var(--forest);
+    }
+
+    .cart-item-size {
+      font-size: 0.75rem;
+      font-weight: 300;
+      color: #7a6e64;
+    }
+
+    .cart-item-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 6px;
+    }
+
+    .cart-item-price {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.1rem;
+      color: var(--forest);
+    }
+
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      border: 1px solid rgba(28,43,32,0.18);
+      border-radius: var(--radius);
+    }
+
+    .qty-btn {
+      background: none;
+      border: none;
+      width: 30px; height: 30px;
+      font-size: 0.9rem;
+      color: var(--forest);
+      cursor: none;
+      display: grid;
+      place-items: center;
+      transition: background 0.2s;
+    }
+    .qty-btn:hover { background: rgba(28,43,32,0.06); }
+
+    .qty-val {
+      font-size: 0.82rem;
+      font-weight: 500;
+      min-width: 24px;
+      text-align: center;
+      color: var(--forest);
+    }
+
+    .cart-footer {
+      padding: 20px 28px 28px;
+      border-top: 1px solid rgba(28,43,32,0.1);
+    }
+
+    .cart-total-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .cart-total-label {
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--forest);
+    }
+
+    .cart-total-value {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.6rem;
+      color: var(--forest);
+    }
+
+    .btn-checkout {
+      width: 100%;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 500;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--cream);
+      background: var(--forest);
+      padding: 16px 36px;
+      border: none;
+      border-radius: var(--radius);
+      cursor: none;
+      position: relative;
+      overflow: hidden;
+      transition: color var(--transition);
+    }
+    .btn-checkout::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--rose);
+      transform: translateX(-101%);
+      transition: transform 0.4s cubic-bezier(0.77, 0, 0.175, 1);
+    }
+    .btn-checkout span { position: relative; z-index: 1; }
+    .btn-checkout:hover::before { transform: translateX(0); }
+
+    /* =====================================================
+       TOAST NOTIFICATIONS
+    ===================================================== */
+    .toast-container {
+      position: fixed;
+      top: calc(var(--nav-h) + 16px);
+      right: 20px;
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--forest);
+      color: var(--cream);
+      padding: 14px 24px;
+      border-radius: var(--radius);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 400;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 32px rgba(28,43,32,0.25);
+      transform: translateX(120%);
+      opacity: 0;
+      animation: toastIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      pointer-events: auto;
+    }
+
+    .toast.out {
+      animation: toastOut 0.3s ease forwards;
+    }
+
+    .toast-icon { font-size: 1.1rem; }
+
+    @keyframes toastIn {
+      from { transform: translateX(120%); opacity: 0; }
+      to   { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes toastOut {
+      from { transform: translateX(0); opacity: 1; }
+      to   { transform: translateX(120%); opacity: 0; }
+    }
+
+    /* =====================================================
+       MOBILE NAV OVERLAY
+    ===================================================== */
+    .nav-open .nav-links {
+      display: flex !important;
+      flex-direction: column;
+      position: absolute;
+      top: var(--nav-h);
+      right: 0;
+      left: 0;
+      background: rgba(244,237,226,0.97);
+      backdrop-filter: blur(20px);
+      padding: 24px 5vw;
+      gap: 20px;
+      border-top: 1px solid rgba(28,43,32,0.1);
+      animation: mobileNavIn 0.35s ease;
+    }
+
+    @keyframes mobileNavIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hamburger → X animation */
+    .hamburger.active span:nth-child(1) {
+      transform: rotate(45deg) translate(5px, 5px);
+    }
+    .hamburger.active span:nth-child(2) {
+      opacity: 0;
+    }
+    .hamburger.active span:nth-child(3) {
+      transform: rotate(-45deg) translate(5px, -5px);
+    }
+
+    /* =====================================================
+       BUTTON ADDED STATE
+    ===================================================== */
+    .btn-add.added {
+      color: var(--cream);
+      border-color: var(--forest);
+      background: var(--forest);
+    }
+    .btn-add.added::before { transform: translateY(0); }
+
+    /* =====================================================
+       GRADIENT BACKGROUND MESH
+    ===================================================== */
+    .bg-mesh {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(ellipse 80% 60% at 10% 20%, #e8d5c4 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 90% 80%, #c8d8c0 0%, transparent 55%),
+        radial-gradient(ellipse 70% 70% at 50% 50%, #f4ede2 0%, transparent 70%),
+        linear-gradient(160deg, #f0e8db 0%, #dfe8da 100%);
+    }
+
+    /* Subtle grain texture overlay */
+    .bg-mesh::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    /* =====================================================
+       STICKY NAVIGATION
+    ===================================================== */
+    header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      height: var(--nav-h);
+      display: flex;
+      align-items: center;
+      padding: 0 clamp(24px, 5vw, 80px);
+      transition: background var(--transition), backdrop-filter var(--transition), box-shadow var(--transition);
+    }
+
+    header.scrolled {
+      background: rgba(244, 237, 226, 0.82);
+      backdrop-filter: blur(18px) saturate(1.4);
+      box-shadow: 0 1px 0 rgba(28,43,32,0.08);
+    }
+
+    .nav-inner {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Logo */
+    .logo {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.45rem;
+      color: var(--forest);
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-mark {
+      width: 32px; height: 32px;
+      background: var(--forest);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      color: var(--cream);
+      flex-shrink: 0;
+    }
+
+    /* Nav links */
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 36px;
+    }
+
+    .nav-links a {
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--forest);
+      letter-spacing: 0.03em;
+      position: relative;
+      padding-bottom: 2px;
+    }
+
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0;
+      width: 0; height: 1px;
+      background: var(--rose);
+      transition: width var(--transition);
+    }
+
+    .nav-links a:hover::after { width: 100%; }
+
+    /* CTA button */
+    .btn-cta {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cream);
+      background: var(--forest);
+      padding: 11px 24px;
+      border: none;
+      border-radius: var(--radius);
+      cursor: none;
+      position: relative;
+      overflow: hidden;
+      transition: color var(--transition);
+    }
+
+    .btn-cta::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--rose);
+      transform: translateX(-101%);
+      transition: transform 0.4s cubic-bezier(0.77, 0, 0.175, 1);
+    }
+
+    .btn-cta span { position: relative; z-index: 1; }
+
+    .btn-cta:hover::before { transform: translateX(0); }
+
+    /* Hamburger (mobile) */
+    .hamburger {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      cursor: none;
+      padding: 4px;
+    }
+
+    .hamburger span {
+      display: block;
+      width: 24px; height: 1.5px;
+      background: var(--forest);
+      transition: var(--transition);
+    }
+
+    /* =====================================================
+       HERO SECTION
+    ===================================================== */
+    .hero {
+      min-height: 100svh;
+      padding: calc(var(--nav-h) + 80px) clamp(24px, 5vw, 80px) 100px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: center;
+    }
+
+    .hero-text { max-width: 560px; }
+
+    .hero-eyebrow {
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--rose);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hero-eyebrow::before {
+      content: '';
+      display: block;
+      width: 28px; height: 1px;
+      background: var(--rose);
+    }
+
+    .hero h1 {
+      font-size: clamp(3rem, 6vw, 5.2rem);
+      color: var(--forest);
+      margin-bottom: 28px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero h1 em {
+      font-style: italic;
+      color: var(--rose);
+    }
+
+    .hero-sub {
+      font-size: 1.05rem;
+      font-weight: 300;
+      line-height: 1.75;
+      color: #5a4e44;
+      max-width: 420px;
+      margin-bottom: 44px;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .btn-primary {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 500;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--cream);
+      background: var(--forest);
+      padding: 16px 36px;
+      border: none;
+      border-radius: var(--radius);
+      cursor: none;
+      position: relative;
+      overflow: hidden;
+      display: inline-block;
+      transition: color var(--transition);
+    }
+
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--rose);
+      transform: translateX(-101%);
+      transition: transform 0.4s cubic-bezier(0.77, 0, 0.175, 1);
+    }
+
+    .btn-primary span { position: relative; z-index: 1; }
+    .btn-primary:hover::before { transform: translateX(0); }
+
+    .link-secondary {
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--forest);
+      letter-spacing: 0.02em;
+      border-bottom: 1px solid transparent;
+      transition: border-color var(--transition);
+      padding-bottom: 1px;
+    }
+
+    .link-secondary:hover { border-color: var(--forest); }
+
+    /* Hero visual block */
+    .hero-visual {
+      position: relative;
+      height: 580px;
+    }
+
+    .hero-img-placeholder {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #c9d9c4 0%, #a8c0a0 40%, #8fab86 100%);
+      border-radius: 200px 200px 160px 160px / 200px 200px 140px 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--forest);
+      gap: 12px;
+    }
+
+    .hero-img-placeholder .ph-icon { font-size: 4rem; opacity: 0.5; }
+    .hero-img-placeholder .ph-label { font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.6; }
+
+    /* Floating accent shapes */
+    .hero-blob {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .hero-blob-1 {
+      width: 120px; height: 120px;
+      background: rgba(200, 121, 110, 0.15);
+      top: -20px; right: 30px;
+      animation: float 6s ease-in-out infinite;
+    }
+
+    .hero-blob-2 {
+      width: 70px; height: 70px;
+      background: rgba(201, 168, 76, 0.2);
+      bottom: 60px; left: -20px;
+      animation: float 8s ease-in-out infinite reverse;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-18px); }
+    }
+
+    /* Stats strip */
+    .hero-stats {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      display: flex;
+      gap: 0;
+      border-top: 1px solid rgba(28,43,32,0.1);
+    }
+
+    .stat-item {
+      flex: 1;
+      padding: 28px 0 0;
+      text-align: center;
+    }
+
+    .stat-item:not(:last-child) {
+      border-right: 1px solid rgba(28,43,32,0.1);
+    }
+
+    .stat-num {
+      font-family: 'Instrument Serif', serif;
+      font-size: 2rem;
+      color: var(--forest);
+      display: block;
+    }
+
+    .stat-lbl {
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #7a6e64;
+    }
+
+    /* =====================================================
+       ABOUT SECTION
+    ===================================================== */
+    .about {
+      padding: 120px clamp(24px, 5vw, 80px);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+    }
+
+    .about-visual {
+      position: relative;
+      height: 460px;
+    }
+
+    .about-img-main {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(160deg, #d4c5b5 0%, #b8a898 100%);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #7a6a5a;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .about-img-accent {
+      position: absolute;
+      bottom: -28px; right: -28px;
+      width: 180px; height: 220px;
+      background: linear-gradient(135deg, #c8d8c0 0%, #9ab89a 100%);
+      border-radius: 4px;
+      border: 6px solid var(--cream);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #4a6a4a;
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .about-badge {
+      position: absolute;
+      top: 30px; right: -20px;
+      width: 90px; height: 90px;
+      background: var(--forest);
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--cream);
+      text-align: center;
+      animation: spin-slow 20s linear infinite;
+    }
+
+    .about-badge .badge-num {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.4rem;
+      line-height: 1;
+    }
+
+    .about-badge .badge-text {
+      font-size: 0.5rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    @keyframes spin-slow { to { transform: rotate(360deg); } }
+
+    .section-eyebrow {
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--rose);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-eyebrow::before {
+      content: '';
+      display: block;
+      width: 22px; height: 1px;
+      background: var(--rose);
+    }
+
+    .about-content h2 {
+      font-size: clamp(2rem, 3.5vw, 3rem);
+      color: var(--forest);
+      margin-bottom: 24px;
+    }
+
+    .about-content p {
+      font-size: 0.97rem;
+      font-weight: 300;
+      line-height: 1.8;
+      color: #5a4e44;
+      margin-bottom: 18px;
+    }
+
+    .about-pillars {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 36px;
+    }
+
+    .pillar {
+      padding: 20px;
+      border: 1px solid rgba(28,43,32,0.12);
+      border-radius: var(--radius);
+    }
+
+    .pillar-icon { font-size: 1.4rem; margin-bottom: 8px; }
+    .pillar h4 { font-family: 'Instrument Serif', serif; font-size: 1rem; color: var(--forest); margin-bottom: 4px; }
+    .pillar p { font-size: 0.8rem; color: #7a6e64; line-height: 1.5; margin: 0; }
+
+    /* =====================================================
+       PRODUCTS / GALLERY SECTION
+    ===================================================== */
+    .products {
+      padding: 120px clamp(24px, 5vw, 80px);
+      background: linear-gradient(180deg, transparent 0%, rgba(28,43,32,0.04) 50%, transparent 100%);
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 72px;
+    }
+
+    .section-header h2 {
+      font-size: clamp(2.2rem, 4vw, 3.4rem);
+      color: var(--forest);
+      margin-bottom: 16px;
+    }
+
+    .section-header p {
+      font-size: 0.97rem;
+      font-weight: 300;
+      color: #6a5e54;
+      max-width: 480px;
+      margin: 0 auto;
+      line-height: 1.75;
+    }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+    }
+
+    /* Wide card for first product */
+    .product-card:first-child {
+      grid-column: span 1;
+    }
+
+    /* Product Card */
+    .product-card {
+      background: rgba(255,255,255,0.55);
+      border: 1px solid rgba(28,43,32,0.08);
+      border-radius: 4px;
+      overflow: hidden;
+      transition: transform var(--transition), box-shadow var(--transition);
+      backdrop-filter: blur(8px);
+    }
+
+    .product-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 60px rgba(28,43,32,0.12);
+    }
+
+    /* Image placeholder */
+    .card-img {
+      width: 100%;
+      height: 220px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-img-fill {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.5s ease;
+    }
+
+    .product-card:hover .card-img-fill { transform: scale(1.04); }
+
+    .card-img-fill .ph-icon { font-size: 3rem; opacity: 0.45; }
+    .card-img-fill .ph-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.55;
+      font-weight: 500;
+    }
+
+    /* Individual card color palettes */
+    .card-1 .card-img-fill { background: linear-gradient(135deg, #e8c4bb 0%, #d4a898 100%); color: #6a3028; }
+    .card-2 .card-img-fill { background: linear-gradient(135deg, #c8d8c0 0%, #a0c098 100%); color: #2a4a2a; }
+    .card-3 .card-img-fill { background: linear-gradient(135deg, #e0d4b8 0%, #c8bc98 100%); color: #5a4820; }
+    .card-4 .card-img-fill { background: linear-gradient(135deg, #d0c4e0 0%, #b8aad0 100%); color: #3a2858; }
+    .card-5 .card-img-fill { background: linear-gradient(135deg, #e4d0b8 0%, #d0b890 100%); color: #5a3a10; }
+
+    /* Card content */
+    .card-body { padding: 24px 24px 20px; }
+
+    .card-tag {
+      font-size: 0.65rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--rose);
+      margin-bottom: 8px;
+    }
+
+    .card-body h3 {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.35rem;
+      color: var(--forest);
+      margin-bottom: 8px;
+    }
+
+    .card-body p {
+      font-size: 0.845rem;
+      font-weight: 300;
+      line-height: 1.65;
+      color: #6a5e54;
+      margin-bottom: 20px;
+    }
+
+    /* Size selector */
+    .size-selector { margin-bottom: 20px; }
+
+    .size-selector label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--forest);
+      margin-bottom: 8px;
+    }
+
+    .custom-select {
+      position: relative;
+      width: 100%;
+    }
+
+    .custom-select select {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.845rem;
+      font-weight: 300;
+      color: var(--text-body);
+      background: rgba(255,255,255,0.7);
+      border: 1px solid rgba(28,43,32,0.2);
+      border-radius: var(--radius);
+      padding: 10px 36px 10px 14px;
+      cursor: none;
+      transition: border-color var(--transition), background var(--transition);
+      line-height: 1.4;
+    }
+
+    .custom-select select:focus {
+      outline: none;
+      border-color: var(--rose);
+      background: rgba(255,255,255,0.9);
+    }
+
+    .custom-select::after {
+      content: '↓';
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.75rem;
+      color: var(--forest);
+      pointer-events: none;
+    }
+
+    /* Price row */
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 16px;
+      border-top: 1px solid rgba(28,43,32,0.08);
+    }
+
+    .card-price {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.4rem;
+      color: var(--forest);
+    }
+
+    .card-price .currency {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 300;
+      vertical-align: super;
+    }
+
+    .btn-add {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--forest);
+      background: transparent;
+      border: 1px solid var(--forest);
+      padding: 9px 18px;
+      border-radius: var(--radius);
+      cursor: none;
+      position: relative;
+      overflow: hidden;
+      transition: color var(--transition);
+    }
+
+    .btn-add::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--forest);
+      transform: translateY(101%);
+      transition: transform 0.35s cubic-bezier(0.77, 0, 0.175, 1);
+    }
+
+    .btn-add span { position: relative; z-index: 1; }
+    .btn-add:hover { color: var(--cream); }
+    .btn-add:hover::before { transform: translateY(0); }
+
+    /* =====================================================
+       MARQUEE STRIP
+    ===================================================== */
+    .marquee-section {
+      padding: 24px 0;
+      background: var(--forest);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .marquee-track {
+      display: inline-flex;
+      animation: marquee 22s linear infinite;
+    }
+
+    .marquee-item {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.15rem;
+      color: var(--cream);
+      padding: 0 40px;
+      opacity: 0.85;
+    }
+
+    .marquee-sep {
+      color: var(--rose);
+      opacity: 1;
+      font-size: 1.4rem;
+    }
+
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+
+    /* =====================================================
+       LOCATION / MAP SECTION
+    ===================================================== */
+    .location {
+      padding: 120px clamp(24px, 5vw, 80px);
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 64px;
+      align-items: start;
+    }
+
+    .location-info h2 {
+      font-size: clamp(2rem, 3vw, 2.8rem);
+      color: var(--forest);
+      margin-bottom: 20px;
+    }
+
+    .location-info p {
+      font-size: 0.95rem;
+      font-weight: 300;
+      line-height: 1.8;
+      color: #5a4e44;
+      margin-bottom: 36px;
+    }
+
+    .contact-list { display: flex; flex-direction: column; gap: 18px; }
+
+    .contact-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .contact-icon {
+      width: 38px; height: 38px;
+      background: rgba(28,43,32,0.07);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .contact-detail strong {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--forest);
+      margin-bottom: 2px;
+    }
+
+    .contact-detail span {
+      font-size: 0.9rem;
+      font-weight: 300;
+      color: #6a5e54;
+    }
+
+    .hours-grid {
+      margin-top: 32px;
+      padding: 24px;
+      background: rgba(28,43,32,0.04);
+      border: 1px solid rgba(28,43,32,0.1);
+      border-radius: var(--radius);
+    }
+
+    .hours-grid h4 {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1rem;
+      color: var(--forest);
+      margin-bottom: 14px;
+    }
+
+    .hours-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.845rem;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(28,43,32,0.07);
+      color: #6a5e54;
+      font-weight: 300;
+    }
+
+    .hours-row:last-child { border: none; }
+    .hours-row .day { font-weight: 400; color: var(--forest); }
+
+    /* Map placeholder */
+    .map-container {
+      height: 460px;
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid rgba(28,43,32,0.12);
+    }
+
+    .map-placeholder {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(145deg, #d8e4d0 0%, #c4d4bc 40%, #b0c4a8 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--forest);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Map grid lines */
+    .map-placeholder::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(28,43,32,0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(28,43,32,0.06) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* Map "road" shapes */
+    .map-placeholder::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.4) 30%, rgba(255,255,255,0.4) 32%, transparent 32%),
+        linear-gradient(-30deg, transparent 40%, rgba(255,255,255,0.3) 40%, rgba(255,255,255,0.3) 42%, transparent 42%),
+        linear-gradient(80deg, transparent 20%, rgba(255,255,255,0.25) 20%, rgba(255,255,255,0.25) 22%, transparent 22%);
+    }
+
+    .map-pin {
+      position: relative;
+      z-index: 2;
+      width: 52px; height: 52px;
+      background: var(--rose);
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      box-shadow: 0 4px 20px rgba(200,121,110,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .map-pin::after {
+      content: '✿';
+      display: block;
+      font-size: 1.1rem;
+      transform: rotate(45deg);
+      color: var(--cream);
+    }
+
+    .map-label {
+      position: relative;
+      z-index: 2;
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.1rem;
+      color: var(--forest);
+      background: rgba(244, 237, 226, 0.9);
+      padding: 8px 20px;
+      border-radius: 40px;
+      backdrop-filter: blur(4px);
+    }
+
+    .map-coords {
+      position: relative;
+      z-index: 2;
+      font-size: 0.75rem;
+      font-weight: 300;
+      color: var(--forest);
+      opacity: 0.65;
+      letter-spacing: 0.06em;
+    }
+
+    /* =====================================================
+       FOOTER
+    ===================================================== */
+    footer {
+      background: var(--forest);
+      color: var(--cream);
+      padding: 72px clamp(24px, 5vw, 80px) 36px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.8fr 1fr 1fr 1fr;
+      gap: 48px;
+      margin-bottom: 64px;
+    }
+
+    .footer-brand .logo {
+      color: var(--cream);
+      margin-bottom: 20px;
+    }
+
+    .footer-brand .logo-mark { background: var(--rose); }
+
+    .footer-brand p {
+      font-size: 0.875rem;
+      font-weight: 300;
+      line-height: 1.75;
+      color: rgba(244,237,226,0.65);
+      max-width: 280px;
+      margin-bottom: 28px;
+    }
+
+    .social-links {
+      display: flex;
+      gap: 12px;
+    }
+
+    .social-link {
+      width: 36px; height: 36px;
+      border: 1px solid rgba(244,237,226,0.2);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 0.85rem;
+      color: rgba(244,237,226,0.6);
+      transition: background var(--transition), color var(--transition), border-color var(--transition);
+    }
+
+    .social-link:hover {
+      background: var(--rose);
+      color: var(--cream);
+      border-color: var(--rose);
+    }
+
+    .footer-col h5 {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: rgba(244,237,226,0.45);
+      margin-bottom: 20px;
+    }
+
+    .footer-col ul { display: flex; flex-direction: column; gap: 11px; }
+
+    .footer-col li a {
+      font-size: 0.9rem;
+      font-weight: 300;
+      color: rgba(244,237,226,0.7);
+      transition: color var(--transition);
+    }
+
+    .footer-col li a:hover { color: var(--cream); }
+
+    .footer-bottom {
+      padding-top: 32px;
+      border-top: 1px solid rgba(244,237,226,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .footer-bottom p {
+      font-size: 0.8rem;
+      font-weight: 300;
+      color: rgba(244,237,226,0.35);
+    }
+
+    .footer-bottom-links {
+      display: flex;
+      gap: 24px;
+    }
+
+    .footer-bottom-links a {
+      font-size: 0.8rem;
+      font-weight: 300;
+      color: rgba(244,237,226,0.35);
+      transition: color var(--transition);
+    }
+
+    .footer-bottom-links a:hover { color: rgba(244,237,226,0.7); }
+
+    /* =====================================================
+       SCROLL REVEAL ANIMATIONS
+    ===================================================== */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.2s; }
+    .reveal-delay-3 { transition-delay: 0.3s; }
+    .reveal-delay-4 { transition-delay: 0.4s; }
+    .reveal-delay-5 { transition-delay: 0.5s; }
+
+    /* =====================================================
+       RESPONSIVE — TABLET
+    ===================================================== */
+    @media (max-width: 1024px) {
+      .hero { grid-template-columns: 1fr; }
+      .hero-visual { height: 380px; max-width: 480px; margin: 0 auto; width: 100%; }
+      .about { grid-template-columns: 1fr; }
+      .about-visual { height: 340px; }
+      .about-img-accent { right: 10px; }
+      .products-grid { grid-template-columns: 1fr 1fr; }
+      .location { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* =====================================================
+       RESPONSIVE — MOBILE
+    ===================================================== */
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .hamburger { display: flex; }
+      .products-grid { grid-template-columns: 1fr; }
+      .hero-stats { position: static; border-top: 1px solid rgba(28,43,32,0.1); margin-top: 48px; }
+      .hero { padding-bottom: 60px; }
+      .about-pillars { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: 1fr; }
+      .footer-bottom { flex-direction: column; gap: 12px; text-align: center; }
+      #cursor, #cursor-ring { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================================================
+       CUSTOM CURSOR
+  ================================================ -->
+  <div id="cursor"></div>
+  <div id="cursor-ring"></div>
+
+  <!-- Gradient background mesh -->
+  <div class="bg-mesh" aria-hidden="true"></div>
+
+  <!-- ================================================
+       STICKY HEADER / NAV
+  ================================================ -->
+  <header id="site-header">
+    <nav class="nav-inner" aria-label="Main navigation">
+      <!-- Logo -->
+      <a href="#" class="logo" aria-label="Bloom & Petal Home">
+        <span class="logo-mark" aria-hidden="true">✿</span>
+        Bloom &amp; Petal
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <ul class="nav-links" role="list">
+        <li><a href="#about">About Us</a></li>
+        <li><a href="#gallery">Gallery</a></li>
+        <li><a href="#location">Contact</a></li>
+        <li>
+          <a href="#gallery" class="btn-cta" aria-label="Explore our flower selection">
+            <span>Explore Our Selection</span>
+          </a>
+        </li>
+      </ul>
+
+      <!-- Cart toggle -->
+      <button class="cart-toggle" id="cart-toggle" aria-label="Open shopping cart">
+        🛍️
+        <span class="cart-badge" id="cart-badge">0</span>
+      </button>
+
+      <!-- Mobile hamburger -->
+      <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- ================================================
+       CART DRAWER
+  ================================================ -->
+  <div class="cart-overlay" id="cart-overlay"></div>
+  <aside class="cart-drawer" id="cart-drawer" aria-label="Shopping cart">
+    <div class="cart-drawer-header">
+      <h3>Your Order</h3>
+      <button class="cart-close" id="cart-close" aria-label="Close cart">✕</button>
+    </div>
+    <div class="cart-items" id="cart-items">
+      <div class="cart-empty" id="cart-empty">
+        <span class="cart-empty-icon">🌺</span>
+        <p>Your cart is empty</p>
+        <p style="font-size:0.78rem;opacity:0.6">Add some bouquets to get started</p>
+      </div>
+    </div>
+    <div class="cart-footer" id="cart-footer" style="display:none">
+      <div class="cart-total-row">
+        <span class="cart-total-label">Subtotal</span>
+        <span class="cart-total-value" id="cart-total">$0</span>
+      </div>
+      <button class="btn-checkout" id="btn-checkout" aria-label="Proceed to checkout">
+        <span>Proceed to Checkout</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Toast notification container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- ================================================
+       HERO SECTION
+  ================================================ -->
+  <main>
+    <section class="hero" id="home" aria-label="Hero">
+      <!-- Left: Text content -->
+      <div class="hero-text">
+        <p class="hero-eyebrow">Artisan Flower Delivery</p>
+
+        <h1>
+          Nature's<br>
+          <em>finest blooms,</em><br>
+          at your door.
+        </h1>
+
+        <p class="hero-sub">
+          Hand-selected, thoughtfully arranged, and delivered with care. Every bouquet is a living story, crafted to mark your most meaningful moments.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#gallery" class="btn-primary">
+            <span>Shop Bouquets</span>
+          </a>
+          <a href="#about" class="link-secondary">Our Story →</a>
+        </div>
+      </div>
+
+      <!-- Right: Visual placeholder -->
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hero-img-placeholder">
+          <span class="ph-icon">🌸</span>
+          <span class="ph-label">Hero image</span>
+        </div>
+        <div class="hero-blob hero-blob-1"></div>
+        <div class="hero-blob hero-blob-2"></div>
+      </div>
+
+      <!-- Stats strip -->
+      <div class="hero-stats" role="region" aria-label="Shop statistics">
+        <div class="stat-item">
+          <span class="stat-num">12+</span>
+          <span class="stat-lbl">Years of craft</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-num">3k</span>
+          <span class="stat-lbl">Happy clients</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-num">40+</span>
+          <span class="stat-lbl">Flower varieties</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-num">4.9★</span>
+          <span class="stat-lbl">Average rating</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================
+         ABOUT SECTION
+    ================================================ -->
+    <section class="about" id="about" aria-label="About us">
+      <!-- Visual -->
+      <div class="about-visual reveal" aria-hidden="true">
+        <div class="about-img-main">
+          <span style="font-size:2rem;opacity:0.4">🌿</span>
+          <span style="font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;opacity:0.5">Photo placeholder</span>
+        </div>
+        <div class="about-img-accent">
+          <span style="font-size:1.4rem;opacity:0.45">💐</span>
+          <span style="font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;opacity:0.5">Photo</span>
+        </div>
+        <div class="about-badge" aria-label="12 years in business">
+          <span class="badge-num">12</span>
+          <span class="badge-text">Years<br>Blooming</span>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div class="about-content">
+        <p class="section-eyebrow">Our Story</p>
+        <h2>Where passion<br>meets petals.</h2>
+        <p>
+          Founded in 2012 by floral artist Elara Morin, Bloom &amp; Petal began as a tiny studio tucked inside a Parisian-style courtyard. What started as a weekend market stall has blossomed into the city's most beloved artisan florist.
+        </p>
+        <p>
+          We source each stem directly from sustainable growers, choosing only varieties at their seasonal peak. No mass-produced filler — every bouquet is arranged by hand, with intention and care.
+        </p>
+
+        <div class="about-pillars">
+          <div class="pillar reveal reveal-delay-1">
+            <div class="pillar-icon">🌱</div>
+            <h4>Sustainably Sourced</h4>
+            <p>Direct from ethical, eco-conscious farms.</p>
+          </div>
+          <div class="pillar reveal reveal-delay-2">
+            <div class="pillar-icon">✂️</div>
+            <h4>Hand-Crafted</h4>
+            <p>Each bouquet arranged fresh to order.</p>
+          </div>
+          <div class="pillar reveal reveal-delay-3">
+            <div class="pillar-icon">🚚</div>
+            <h4>Same-Day Delivery</h4>
+            <p>Order by noon for same-day arrival.</p>
+          </div>
+          <div class="pillar reveal reveal-delay-4">
+            <div class="pillar-icon">💌</div>
+            <h4>Personal Touch</h4>
+            <p>Custom notes and ribbon colours on request.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================
+         MARQUEE STRIP
+    ================================================ -->
+    <div class="marquee-section" aria-hidden="true">
+      <!-- Two copies of the track for seamless loop -->
+      <div class="marquee-track">
+        <span class="marquee-item">Fresh Florals</span>
+        <span class="marquee-item marquee-sep">✿</span>
+        <span class="marquee-item">Same-Day Delivery</span>
+        <span class="marquee-item marquee-sep">✿</span>
+        <span class="marquee-item">Handcrafted Bouquets</span>
+        <span class="marquee-item marquee-sep">✿</span>
+        <span class="marquee-item">Seasonal Blooms</span>
+        <span class="marquee-item marquee-sep">✿</span>
+        <span class="marquee-item">Gifting Made Beautiful</span>
+        <span class="marquee-item marquee-sep">✿</span>
+        <span class="marquee-item">Sustainably Grown</span>
+        <span class="marquee-item marquee-sep">✿</span>
+        <!-- Duplicate for loop -->
+        <span class="marquee-item">Fresh Florals</span>
+        <span class="marquee-item marquee-sep">✿</span>
+        <span class="marquee-item">Same-Day Delivery</span>
+        <span class="marquee-item marquee-sep">✿</span>
+        <span class="marquee-item">Handcrafted Bouquets</span>
+        <span class="marquee-item marquee-sep">✿</span>
+        <span class="marquee-item">Seasonal Blooms</span>
+        <span class="marquee-item marquee-sep">✿</span>
+        <span class="marquee-item">Gifting Made Beautiful</span>
+        <span class="marquee-item marquee-sep">✿</span>
+        <span class="marquee-item">Sustainably Grown</span>
+        <span class="marquee-item marquee-sep">✿</span>
+      </div>
+    </div>
+
+    <!-- ================================================
+         PRODUCTS / GALLERY SECTION
+    ================================================ -->
+    <section class="products" id="gallery" aria-label="Our flower collection">
+      <div class="section-header reveal">
+        <p class="section-eyebrow" style="justify-content:center">Our Collection</p>
+        <h2>Curated for every<br><em>occasion &amp; feeling</em></h2>
+        <p>Five signature bouquets, each with its own character. Choose your size and we'll craft it fresh on the day of delivery.</p>
+      </div>
+
+      <div class="products-grid">
+
+        <!-- ── PRODUCT 1: Velvet Dusk ── -->
+        <article class="product-card card-1 reveal" aria-label="Velvet Dusk bouquet">
+          <div class="card-img">
+            <div class="card-img-fill">
+              <span class="ph-icon">🌹</span>
+              <span class="ph-label">Product photo</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <p class="card-tag">Bestseller</p>
+            <h3>Velvet Dusk</h3>
+            <p>Deep burgundy roses paired with smoky plum dahlias and eucalyptus — a dramatic, romantic arrangement for those who speak in bold gestures.</p>
+
+            <div class="size-selector">
+              <label for="size-1">Choose a size</label>
+              <div class="custom-select">
+                <select id="size-1" aria-label="Select bouquet size for Velvet Dusk"
+                        onchange="updatePrice(this, 'price-1', [48, 72, 110])">
+                  <option value="0">Small — 9 stems (roses &amp; dahlias)</option>
+                  <option value="1">Medium — 16 stems with filler greens</option>
+                  <option value="2">Large — 26 stems, full statement piece</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <div class="card-price">
+                <span class="currency">$</span><span id="price-1">48</span>
+              </div>
+              <button class="btn-add" aria-label="Add Velvet Dusk to cart"
+                data-product="Velvet Dusk" data-select="size-1" data-price="price-1"
+                data-prices="48,72,110" data-sizes="Small,Medium,Large"
+                data-color="linear-gradient(135deg, #e8c4bb 0%, #d4a898 100%)">
+                <span>Add to Order</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- ── PRODUCT 2: Morning Mist ── -->
+        <article class="product-card card-2 reveal reveal-delay-1" aria-label="Morning Mist bouquet">
+          <div class="card-img">
+            <div class="card-img-fill">
+              <span class="ph-icon">🌿</span>
+              <span class="ph-label">Product photo</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <p class="card-tag">Spring Favourite</p>
+            <h3>Morning Mist</h3>
+            <p>Soft white ranunculus, blush peonies and cascading jasmine sprigs — light, airy, and reminiscent of a dew-kissed garden at dawn.</p>
+
+            <div class="size-selector">
+              <label for="size-2">Choose a size</label>
+              <div class="custom-select">
+                <select id="size-2" aria-label="Select bouquet size for Morning Mist"
+                        onchange="updatePrice(this, 'price-2', [42, 64, 98])">
+                  <option value="0">Small — 8 stems (ranunculus &amp; jasmine)</option>
+                  <option value="1">Medium — 15 stems with peony accents</option>
+                  <option value="2">Large — 24 stems, full cloud arrangement</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <div class="card-price">
+                <span class="currency">$</span><span id="price-2">42</span>
+              </div>
+              <button class="btn-add" aria-label="Add Morning Mist to cart"
+                data-product="Morning Mist" data-select="size-2" data-price="price-2"
+                data-prices="42,64,98" data-sizes="Small,Medium,Large"
+                data-color="linear-gradient(135deg, #c8d8c0 0%, #a0c098 100%)">
+                <span>Add to Order</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- ── PRODUCT 3: Golden Hour ── -->
+        <article class="product-card card-3 reveal reveal-delay-2" aria-label="Golden Hour bouquet">
+          <div class="card-img">
+            <div class="card-img-fill">
+              <span class="ph-icon">🌻</span>
+              <span class="ph-label">Product photo</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <p class="card-tag">Warm &amp; Radiant</p>
+            <h3>Golden Hour</h3>
+            <p>Sunflowers, amber chrysanthemums, and warm-toned spray roses capture the last light of a long summer evening. Energising and joyful.</p>
+
+            <div class="size-selector">
+              <label for="size-3">Choose a size</label>
+              <div class="custom-select">
+                <select id="size-3" aria-label="Select bouquet size for Golden Hour"
+                        onchange="updatePrice(this, 'price-3', [38, 58, 88])">
+                  <option value="0">Small — 7 stems (sunflower &amp; spray roses)</option>
+                  <option value="1">Medium — 13 stems with chrysanthemum filler</option>
+                  <option value="2">Large — 22 stems, full sunburst display</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <div class="card-price">
+                <span class="currency">$</span><span id="price-3">38</span>
+              </div>
+              <button class="btn-add" aria-label="Add Golden Hour to cart"
+                data-product="Golden Hour" data-select="size-3" data-price="price-3"
+                data-prices="38,58,88" data-sizes="Small,Medium,Large"
+                data-color="linear-gradient(135deg, #e0d4b8 0%, #c8bc98 100%)">
+                <span>Add to Order</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- ── PRODUCT 4: Lavender Reverie ── -->
+        <article class="product-card card-4 reveal reveal-delay-3" aria-label="Lavender Reverie bouquet">
+          <div class="card-img">
+            <div class="card-img-fill">
+              <span class="ph-icon">💜</span>
+              <span class="ph-label">Product photo</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <p class="card-tag">Dreamy &amp; Calming</p>
+            <h3>Lavender Reverie</h3>
+            <p>Fresh lavender wands, lilac wisteria, and violet statice bring a meditative calm. Perfect for a thoughtful gift or quiet celebration.</p>
+
+            <div class="size-selector">
+              <label for="size-4">Choose a size</label>
+              <div class="custom-select">
+                <select id="size-4" aria-label="Select bouquet size for Lavender Reverie"
+                        onchange="updatePrice(this, 'price-4', [44, 66, 102])">
+                  <option value="0">Small — 10 stems (lavender &amp; statice)</option>
+                  <option value="1">Medium — 18 stems with wisteria clusters</option>
+                  <option value="2">Large — 28 stems, lush purple cascade</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <div class="card-price">
+                <span class="currency">$</span><span id="price-4">44</span>
+              </div>
+              <button class="btn-add" aria-label="Add Lavender Reverie to cart"
+                data-product="Lavender Reverie" data-select="size-4" data-price="price-4"
+                data-prices="44,66,102" data-sizes="Small,Medium,Large"
+                data-color="linear-gradient(135deg, #d0c4e0 0%, #b8aad0 100%)">
+                <span>Add to Order</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- ── PRODUCT 5: Ivory Sonnet ── -->
+        <article class="product-card card-5 reveal reveal-delay-4" aria-label="Ivory Sonnet bouquet">
+          <div class="card-img">
+            <div class="card-img-fill">
+              <span class="ph-icon">🤍</span>
+              <span class="ph-label">Product photo</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <p class="card-tag">Elegant Classic</p>
+            <h3>Ivory Sonnet</h3>
+            <p>Creamy garden roses, white lisianthus, and dusty miller — understated luxury in its purest form. Timeless for weddings and milestones.</p>
+
+            <div class="size-selector">
+              <label for="size-5">Choose a size</label>
+              <div class="custom-select">
+                <select id="size-5" aria-label="Select bouquet size for Ivory Sonnet"
+                        onchange="updatePrice(this, 'price-5', [55, 82, 128])">
+                  <option value="0">Small — 10 stems (roses &amp; lisianthus)</option>
+                  <option value="1">Medium — 17 stems with dusty miller accents</option>
+                  <option value="2">Large — 28 stems, bridal-worthy arrangement</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <div class="card-price">
+                <span class="currency">$</span><span id="price-5">55</span>
+              </div>
+              <button class="btn-add" aria-label="Add Ivory Sonnet to cart"
+                data-product="Ivory Sonnet" data-select="size-5" data-price="price-5"
+                data-prices="55,82,128" data-sizes="Small,Medium,Large"
+                data-color="linear-gradient(135deg, #e4d0b8 0%, #d0b890 100%)">
+                <span>Add to Order</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ================================================
+         LOCATION SECTION
+    ================================================ -->
+    <section class="location" id="location" aria-label="Shop location and contact">
+      <div class="location-info reveal">
+        <p class="section-eyebrow">Find Us</p>
+        <h2>Visit our studio in person.</h2>
+        <p>
+          Our doors are open six days a week. Come browse our seasonal selections, or speak with our florists to design something entirely bespoke for your occasion.
+        </p>
+
+        <ul class="contact-list">
+          <li class="contact-item">
+            <span class="contact-icon" aria-hidden="true">📍</span>
+            <div class="contact-detail">
+              <strong>Address</strong>
+              <span>14 Blossom Lane, Flower District, NY 10001</span>
+            </div>
+          </li>
+          <li class="contact-item">
+            <span class="contact-icon" aria-hidden="true">📞</span>
+            <div class="contact-detail">
+              <strong>Phone</strong>
+              <span>+1 (212) 555-0193</span>
+            </div>
+          </li>
+          <li class="contact-item">
+            <span class="contact-icon" aria-hidden="true">✉️</span>
+            <div class="contact-detail">
+              <strong>Email</strong>
+              <span>hello@bloomandpetal.com</span>
+            </div>
+          </li>
+        </ul>
+
+        <div class="hours-grid">
+          <h4>Opening Hours</h4>
+          <div class="hours-row"><span class="day">Monday – Friday</span><span>8:00 am – 7:00 pm</span></div>
+          <div class="hours-row"><span class="day">Saturday</span><span>9:00 am – 6:00 pm</span></div>
+          <div class="hours-row"><span class="day">Sunday</span><span>10:00 am – 3:00 pm</span></div>
+        </div>
+      </div>
+
+      <!-- Map placeholder — replace iframe src with your embed URL -->
+      <div class="map-container reveal reveal-delay-2" role="img" aria-label="Map showing Bloom and Petal store location">
+        <div class="map-placeholder">
+          <div class="map-pin" aria-hidden="true"></div>
+          <div class="map-label">Bloom &amp; Petal Studio</div>
+          <div class="map-coords">14 Blossom Lane, NY · 40.7484° N, 73.9967° W</div>
+          <!-- 
+            ┌─────────────────────────────────────────────────┐
+            │  REPLACE THIS PLACEHOLDER WITH YOUR MAP EMBED  │
+            │  Example Google Maps embed:                     │
+            │  <iframe                                        │
+            │    src="https://www.google.com/maps/embed?pb=…" │
+            │    width="100%" height="100%"                   │
+            │    style="border:0;" allowfullscreen            │
+            │    loading="lazy">                              │
+            │  </iframe>                                      │
+            └─────────────────────────────────────────────────┘
+          -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================================================
+       FOOTER
+  ================================================ -->
+  <footer id="contact" aria-label="Site footer">
+    <div class="footer-grid">
+      <!-- Brand column -->
+      <div class="footer-brand">
+        <a href="#" class="logo" aria-label="Bloom & Petal Home">
+          <span class="logo-mark" aria-hidden="true">✿</span>
+          Bloom &amp; Petal
+        </a>
+        <p>
+          Artisan floristry rooted in nature, delivered to your door. We believe every bloom deserves to tell a beautiful story.
+        </p>
+        <div class="social-links" aria-label="Social media links">
+          <a href="#" class="social-link" aria-label="Instagram">IG</a>
+          <a href="#" class="social-link" aria-label="Pinterest">PT</a>
+          <a href="#" class="social-link" aria-label="Facebook">FB</a>
+          <a href="#" class="social-link" aria-label="TikTok">TK</a>
+        </div>
+      </div>
+
+      <!-- Shop links -->
+      <div class="footer-col">
+        <h5>Shop</h5>
+        <ul>
+          <li><a href="#gallery">All Bouquets</a></li>
+          <li><a href="#gallery">Seasonal Picks</a></li>
+          <li><a href="#gallery">Wedding &amp; Events</a></li>
+          <li><a href="#gallery">Corporate Orders</a></li>
+          <li><a href="#gallery">Gift Subscriptions</a></li>
+        </ul>
+      </div>
+
+      <!-- Info links -->
+      <div class="footer-col">
+        <h5>Information</h5>
+        <ul>
+          <li><a href="#about">About Us</a></li>
+          <li><a href="#location">Find Us</a></li>
+          <li><a href="#">Delivery Info</a></li>
+          <li><a href="#">Care Guide</a></li>
+          <li><a href="#">FAQ</a></li>
+        </ul>
+      </div>
+
+      <!-- Contact info -->
+      <div class="footer-col">
+        <h5>Contact</h5>
+        <ul>
+          <li><a href="tel:+12125550193">+1 (212) 555-0193</a></li>
+          <li><a href="mailto:hello@bloomandpetal.com">hello@bloomandpetal.com</a></li>
+          <li><a href="#location">14 Blossom Lane, NY</a></li>
+          <li><a href="#">Mon–Fri: 8am – 7pm</a></li>
+          <li><a href="#">Sat–Sun: 9am – 3pm</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Footer bottom bar -->
+    <div class="footer-bottom">
+      <p>© 2025 Bloom &amp; Petal. All rights reserved.</p>
+      <div class="footer-bottom-links">
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">Cookie Settings</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================================================
+       JAVASCRIPT — Cursor, Nav, Scroll, Prices
+  ================================================ -->
+  <script>
+    /* ══════════════════════════════════════════════════
+       1. CUSTOM CURSOR
+    ══════════════════════════════════════════════════ */
+    const cursor     = document.getElementById('cursor');
+    const cursorRing = document.getElementById('cursor-ring');
+    let   mouseX = 0, mouseY = 0;
+    let   ringX  = 0, ringY  = 0;
+
+    document.addEventListener('mousemove', e => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+      cursor.style.left = mouseX + 'px';
+      cursor.style.top  = mouseY + 'px';
+    });
+
+    function animateRing() {
+      ringX += (mouseX - ringX) * 0.13;
+      ringY += (mouseY - ringY) * 0.13;
+      cursorRing.style.left = ringX + 'px';
+      cursorRing.style.top  = ringY + 'px';
+      requestAnimationFrame(animateRing);
+    }
+    animateRing();
+
+    /* Register hover targets (re-run after DOM updates) */
+    function registerCursorHovers() {
+      document.querySelectorAll('a, button, select, .product-card').forEach(el => {
+        el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
+        el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
+      });
+    }
+    registerCursorHovers();
+
+    /* ══════════════════════════════════════════════════
+       2. STICKY HEADER
+    ══════════════════════════════════════════════════ */
+    const header = document.getElementById('site-header');
+    window.addEventListener('scroll', () => {
+      header.classList.toggle('scrolled', window.scrollY > 30);
+    }, { passive: true });
+
+    /* ══════════════════════════════════════════════════
+       3. SCROLL REVEAL
+    ══════════════════════════════════════════════════ */
+    const revealEls = document.querySelectorAll('.reveal');
+    const observer  = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    revealEls.forEach(el => observer.observe(el));
+
+    /* ══════════════════════════════════════════════════
+       4. PRICE UPDATER (size dropdowns)
+    ══════════════════════════════════════════════════ */
+    function updatePrice(select, priceId, prices) {
+      const idx  = parseInt(select.value, 10);
+      const span = document.getElementById(priceId);
+      if (span) span.textContent = prices[idx];
+    }
+
+    /* ══════════════════════════════════════════════════
+       5. SHOPPING CART
+    ══════════════════════════════════════════════════ */
+    let cart = [];
+
+    const cartToggle  = document.getElementById('cart-toggle');
+    const cartBadge   = document.getElementById('cart-badge');
+    const cartOverlay = document.getElementById('cart-overlay');
+    const cartDrawer  = document.getElementById('cart-drawer');
+    const cartClose   = document.getElementById('cart-close');
+    const cartItemsEl = document.getElementById('cart-items');
+    const cartEmpty   = document.getElementById('cart-empty');
+    const cartFooter  = document.getElementById('cart-footer');
+    const cartTotal   = document.getElementById('cart-total');
+    const btnCheckout = document.getElementById('btn-checkout');
+
+    /* Open / Close drawer */
+    function openCart() {
+      cartDrawer.classList.add('open');
+      cartOverlay.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeCart() {
+      cartDrawer.classList.remove('open');
+      cartOverlay.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    cartToggle.addEventListener('click', openCart);
+    cartClose.addEventListener('click', closeCart);
+    cartOverlay.addEventListener('click', closeCart);
+
+    /* Generate a unique key for cart items (product + size) */
+    function cartKey(name, size) { return name + '|' + size; }
+
+    /* Add item to cart */
+    function addToCart(name, size, price, color) {
+      const key = cartKey(name, size);
+      const existing = cart.find(item => item.key === key);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ key, name, size, price: Number(price), color, qty: 1 });
+      }
+      renderCart();
+      showToast(`${name} (${size}) added to your order`);
+    }
+
+    /* Remove item from cart */
+    function removeFromCart(key) {
+      cart = cart.filter(item => item.key !== key);
+      renderCart();
+    }
+
+    /* Update item quantity */
+    function updateQty(key, delta) {
+      const item = cart.find(i => i.key === key);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) {
+        removeFromCart(key);
+        return;
+      }
+      renderCart();
+    }
+
+    /* Render cart UI */
+    function renderCart() {
+      /* Badge */
+      const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+      cartBadge.textContent = totalItems;
+      cartBadge.classList.toggle('show', totalItems > 0);
+
+      /* Empty state vs items */
+      if (cart.length === 0) {
+        cartEmpty.style.display = 'flex';
+        cartFooter.style.display = 'none';
+        /* Remove item elements */
+        cartItemsEl.querySelectorAll('.cart-item').forEach(el => el.remove());
+        return;
+      }
+
+      cartEmpty.style.display = 'none';
+      cartFooter.style.display = 'block';
+
+      /* Rebuild item list */
+      cartItemsEl.querySelectorAll('.cart-item').forEach(el => el.remove());
+
+      cart.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'cart-item';
+        div.innerHTML = `
+          <div class="cart-item-color" style="background: ${item.color}"></div>
+          <div class="cart-item-info">
+            <span class="cart-item-name">${item.name}</span>
+            <span class="cart-item-size">${item.size}</span>
+            <div class="cart-item-bottom">
+              <span class="cart-item-price">$${item.price * item.qty}</span>
+              <div class="qty-controls">
+                <button class="qty-btn" aria-label="Decrease quantity" data-key="${item.key}" data-delta="-1">−</button>
+                <span class="qty-val">${item.qty}</span>
+                <button class="qty-btn" aria-label="Increase quantity" data-key="${item.key}" data-delta="1">+</button>
+              </div>
+            </div>
+          </div>
+        `;
+        cartItemsEl.appendChild(div);
+      });
+
+      /* Attach qty button handlers */
+      cartItemsEl.querySelectorAll('.qty-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          updateQty(btn.dataset.key, parseInt(btn.dataset.delta));
+        });
+      });
+
+      /* Total */
+      const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      cartTotal.textContent = '$' + subtotal;
+
+      /* Re-register cursor hovers for new elements */
+      registerCursorHovers();
+    }
+
+    /* Wire up all "Add to Order" buttons */
+    document.querySelectorAll('.btn-add').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const name   = btn.dataset.product;
+        const select = document.getElementById(btn.dataset.select);
+        const idx    = parseInt(select.value, 10);
+        const prices = btn.dataset.prices.split(',');
+        const sizes  = btn.dataset.sizes.split(',');
+        const price  = prices[idx];
+        const size   = sizes[idx];
+        const color  = btn.dataset.color;
+
+        addToCart(name, size, price, color);
+
+        /* Visual feedback on button */
+        btn.classList.add('added');
+        const spanEl = btn.querySelector('span');
+        const origText = spanEl.textContent;
+        spanEl.textContent = '✓ Added!';
+        setTimeout(() => {
+          btn.classList.remove('added');
+          spanEl.textContent = origText;
+        }, 1200);
+      });
+    });
+
+    /* Checkout button — open Stripe Payment Link */
+    btnCheckout.addEventListener('click', () => {
+      if (cart.length === 0) return;
+      window.open('https://buy.stripe.com/test_aFa6oA8O5gNl3MmbLc28800', '_blank');
+    });
+
+    /* ══════════════════════════════════════════════════
+       6. TOAST NOTIFICATIONS
+    ══════════════════════════════════════════════════ */
+    const toastContainer = document.getElementById('toast-container');
+
+    function showToast(message) {
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.innerHTML = `<span class="toast-icon">✿</span> ${message}`;
+      toastContainer.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('out');
+        toast.addEventListener('animationend', () => toast.remove());
+      }, 2800);
+    }
+
+    /* ══════════════════════════════════════════════════
+       7. MOBILE NAV TOGGLE
+    ══════════════════════════════════════════════════ */
+    const hamburger = document.getElementById('hamburger');
+    const navLinks  = document.querySelector('.nav-links');
+    const siteHeader = document.getElementById('site-header');
+    let navOpen = false;
+
+    hamburger.addEventListener('click', () => {
+      navOpen = !navOpen;
+      siteHeader.classList.toggle('nav-open', navOpen);
+      hamburger.classList.toggle('active', navOpen);
+      hamburger.setAttribute('aria-expanded', navOpen);
+
+      if (!navOpen) {
+        /* Reset inline styles from any previous state */
+        navLinks.removeAttribute('style');
+      }
+    });
+
+    /* Close nav on link click (mobile) */
+    document.querySelectorAll('.nav-links a').forEach(link => {
+      link.addEventListener('click', () => {
+        navOpen = false;
+        siteHeader.classList.remove('nav-open');
+        hamburger.classList.remove('active');
+        navLinks.removeAttribute('style');
+        hamburger.setAttribute('aria-expanded', 'false');
+      });
+    });
+  </script>
+</body>
+</html>
